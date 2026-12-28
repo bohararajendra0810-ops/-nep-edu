@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEP AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="header">
+    <div class="logo">AI</div>
+    <div>
+      <h2>NEP AI</h2>
+      <p>Independent AI Assistant</p>
+    </div>
+  </header>
+
+  <main class="chat-container">
+    <div id="messages">
+      <div class="message bot">
+        Hello! 👋 I am NEP AI.
+        I am your independent AI assistant.
+        How can I help you today?
+      </div>
+    </div>
+  </main>
+
+  <footer class="input-area">
+    <textarea
+      id="userInput"
+      placeholder="Ask NEP AI anything..."
+      rows="1"
+    ></textarea>
+    <button id="sendButton" onclick="sendMessage()">
+      ➤
+    </button>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
