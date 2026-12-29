@@ -1,13 +1,11 @@
 "use strict";
 
-// NEP AI - Educational System + Browser AI
+// =====================================
+// NEP AI - EDUCATIONAL + LOCAL AI
+// Created by Rajendra Bohara
+// =====================================
 
-import { CreateMLCEngine } from
-"https://esm.run/@mlc-ai/web-llm";
-
-// ===================================
 // EDUCATIONAL DATABASE
-// ===================================
 
 const lesson_database = {
     1: {
@@ -31,12 +29,13 @@ const lesson_database = {
     }
 };
 
-// ===================================
-// DISPLAY MESSAGES
-// ===================================
+// =====================================
+// DISPLAY CHAT MESSAGES
+// =====================================
 
 function addMessage(text, sender) {
     const messages = document.getElementById("messages");
+
     if (!messages) return;
 
     const message = document.createElement("div");
@@ -47,9 +46,9 @@ function addMessage(text, sender) {
     messages.scrollTop = messages.scrollHeight;
 }
 
-// ===================================
-// LESSON SYSTEM
-// ===================================
+// =====================================
+// EDUCATIONAL LESSON FUNCTIONS
+// =====================================
 
 function get_lessons(grade, subject) {
     if (!lesson_database[grade]) {
@@ -61,7 +60,9 @@ function get_lessons(grade, subject) {
     }
 
     return lesson_database[grade][subject]
-        .map((item, index) => `${index + 1}. ${item.lesson}`)
+        .map((item, index) =>
+            (index + 1) + ". " + item.lesson
+        )
         .join("\n");
 }
 
@@ -71,6 +72,7 @@ function findLesson(question) {
     for (const grade in lesson_database) {
         for (const subject in lesson_database[grade]) {
             for (const item of lesson_database[grade][subject]) {
+
                 if (q.includes(item.lesson.toLowerCase())) {
                     return (
                         item.lesson + "\n\n" +
@@ -85,27 +87,37 @@ function findLesson(question) {
     return null;
 }
 
-// ===================================
-// OLD KNOWLEDGE SYSTEM
-// ===================================
+// =====================================
+// BUILT-IN KNOWLEDGE SYSTEM
+// =====================================
 
 function getNEPAnswer(question) {
     const q = question.toLowerCase().trim();
 
-    if (q.includes("who created you") || q.includes("who made you")) {
+    if (
+        q.includes("who created you") ||
+        q.includes("who made you")
+    ) {
         return "I was created by Rajendra Bohara.";
     }
 
-    if (q.includes("hello") || q === "hi" || q.includes("नमस्ते")) {
+    if (
+        q === "hello" ||
+        q === "hi" ||
+        q.includes("नमस्ते")
+    ) {
         return "Hello! 👋 Welcome to NEP AI. How can I help you?";
     }
 
-    if (q.includes("your name") || q.includes("who are you")) {
+    if (
+        q.includes("your name") ||
+        q.includes("who are you")
+    ) {
         return "I am NEP AI, an independent educational assistant.";
     }
 
     if (q.includes("what can you do")) {
-        return "I help students learn subjects and explore educational topics.";
+        return "I help students learn subjects, understand lessons and explore educational topics.";
     }
 
     if (
@@ -118,7 +130,10 @@ function getNEPAnswer(question) {
     }
 
     const lessonAnswer = findLesson(q);
-    if (lessonAnswer) return lessonAnswer;
+
+    if (lessonAnswer) {
+        return lessonAnswer;
+    }
 
     if (q.includes("what is mathematics")) {
         return "Mathematics is the study of numbers, shapes, patterns and calculations.";
@@ -132,16 +147,19 @@ function getNEPAnswer(question) {
         return "A computer is an electronic device that processes data and produces information.";
     }
 
-    if (q.includes("capital of nepal") || q.includes("नेपालको राजधानी")) {
+    if (
+        q.includes("capital of nepal") ||
+        q.includes("नेपालको राजधानी")
+    ) {
         return "Kathmandu is the capital city of Nepal.";
     }
 
     return null;
 }
 
-// ===================================
-// BROWSER LOCAL AI
-// ===================================
+// =====================================
+// LOCAL BROWSER AI
+// =====================================
 
 let engine = null;
 let loadingPromise = null;
@@ -149,35 +167,47 @@ let loadingPromise = null;
 const MODEL_NAME = "Qwen3-0.6B-q4f16_1-MLC";
 
 async function loadAI() {
+
     if (engine) return engine;
+
     if (loadingPromise) return loadingPromise;
 
     if (!navigator.gpu) {
         throw new Error(
-            "WebGPU is not supported by this browser or device."
+            "Your browser does not support WebGPU. Local AI cannot run on this device."
         );
     }
 
     loadingPromise = (async () => {
+
         addMessage(
-            "🤖 Downloading local AI model. Please wait...",
+            "🤖 Loading local AI model. Please wait. First download may take time.",
             "bot"
+        );
+
+        // Load WebLLM only when needed
+        const { CreateMLCEngine } = await import(
+            "https://esm.run/@mlc-ai/web-llm"
         );
 
         const newEngine = await CreateMLCEngine(
             MODEL_NAME,
             {
                 initProgressCallback: (progress) => {
-                    console.log(progress.text);
+                    console.log("NEP AI:", progress.text);
                 }
             }
         );
 
         engine = newEngine;
 
-        addMessage("✅ NEP AI local model is ready!", "bot");
+        addMessage(
+            "✅ NEP AI local model is ready!",
+            "bot"
+        );
 
         return engine;
+
     })();
 
     try {
@@ -188,54 +218,67 @@ async function loadAI() {
     }
 }
 
-// ===================================
+// =====================================
 // GENERATE AI ANSWER
-// ===================================
+// =====================================
 
 async function getAIAnswer(question) {
+
     const ai = await loadAI();
 
     const response = await ai.chat.completions.create({
+
         messages: [
             {
                 role: "system",
                 content:
                     "You are NEP AI, an educational assistant. " +
-                    "Answer accurately in simple English or Nepali. " +
-                    "Help students understand lessons step by step."
+                    "Answer questions accurately and clearly. " +
+                    "Support English and Nepali languages. " +
+                    "Explain difficult topics in simple language. " +
+                    "Help students learn step by step."
             },
             {
                 role: "user",
                 content: question
             }
         ],
+
         temperature: 0.7,
         max_tokens: 500
+
     });
 
     return response.choices[0].message.content;
 }
 
-// ===================================
+// =====================================
 // SEND MESSAGE
-// ===================================
+// =====================================
 
 let isThinking = false;
 
 async function sendMessage() {
+
     if (isThinking) return;
 
     const input = document.getElementById("userInput");
     const button = document.getElementById("sendButton");
 
-    if (!input) return;
+    if (!input) {
+        console.error("NEP AI: userInput element not found.");
+        return;
+    }
 
     const question = input.value.trim();
+
     if (!question) return;
 
     addMessage(question, "user");
+
     input.value = "";
 
+    // First check built-in educational knowledge
     const oldAnswer = getNEPAnswer(question);
 
     if (oldAnswer) {
@@ -244,57 +287,99 @@ async function sendMessage() {
     }
 
     isThinking = true;
+
     if (button) button.disabled = true;
 
     const messages = document.getElementById("messages");
-    const thinkingMessage = document.createElement("div");
 
+    const thinkingMessage = document.createElement("div");
     thinkingMessage.className = "message bot";
     thinkingMessage.textContent = "🤔 NEP AI is thinking...";
-    messages.appendChild(thinkingMessage);
+
+    if (messages) {
+        messages.appendChild(thinkingMessage);
+        messages.scrollTop = messages.scrollHeight;
+    }
 
     try {
+
         const answer = await getAIAnswer(question);
+
         thinkingMessage.remove();
+
         addMessage(answer, "bot");
 
     } catch (error) {
+
         thinkingMessage.remove();
 
         console.error("NEP AI Error:", error);
 
         addMessage(
-            "Sorry! Local AI could not start.\n\n" +
+            "Sorry! NEP AI could not start its local AI model.\n\n" +
             "Please check your internet connection, WebGPU support, " +
-            "and available device memory.\n\n" +
+            "and device memory.\n\n" +
             "Error: " + error.message,
             "bot"
         );
 
     } finally {
+
         isThinking = false;
+
         if (button) button.disabled = false;
+
     }
 }
 
-// ===================================
-// EVENT LISTENERS
-// ===================================
+// =====================================
+// INITIALIZE SEND BUTTON
+// =====================================
 
-window.sendMessage = sendMessage;
+function initializeNEP() {
 
-const button = document.getElementById("sendButton");
-const input = document.getElementById("userInput");
+    const button = document.getElementById("sendButton");
+    const input = document.getElementById("userInput");
 
-if (button) {
-    button.addEventListener("click", sendMessage);
+    if (button) {
+
+        button.addEventListener("click", sendMessage);
+
+    } else {
+
+        console.error("NEP AI: Send button not found.");
+
+    }
+
+    if (input) {
+
+        input.addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter" && !event.shiftKey) {
+
+                event.preventDefault();
+                sendMessage();
+
+            }
+
+        });
+
+    }
 }
 
-if (input) {
-    input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            sendMessage();
-        }
-    });
+// Make function available globally
+window.sendMessage = sendMessage;
+
+// Start after HTML loads
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeNEP
+    );
+
+} else {
+
+    initializeNEP();
+
 }
