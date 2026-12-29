@@ -1,36 +1,47 @@
-
-function sendMessage() {
+async function sendMessage() {
     const input = document.getElementById("userInput");
-    const messages = document.getElementById("messages");
 
-    if (!input || !messages) {
-        console.error("NEP AI: HTML elements not found!");
-        return;
-    }
+    if (!input) return;
 
     const question = input.value.trim();
 
-    if (question === "") {
+    if (!question) return;
+
+    addMessage(question, "user");
+    input.value = "";
+
+    const oldAnswer = getNEPAnswer(question);
+
+    if (oldAnswer) {
+        addMessage(oldAnswer, "bot");
         return;
     }
 
-    // Display user message
-    const userMessage = document.createElement("div");
-    userMessage.className = "message user";
-    userMessage.textContent = question;
+    try {
+        addMessage("🤔 NEP AI is thinking...", "bot");
 
-    messages.appendChild(userMessage);
+        const answer = await getAIAnswer(question);
 
-    input.value = "";
+        const messages = document.getElementById("messages");
 
-    // Display AI response
-    const botMessage = document.createElement("div");
-    botMessage.className = "message bot";
+        if (messages && messages.lastElementChild) {
+            messages.lastElementChild.remove();
+        }
 
-    botMessage.textContent =
-        "Hello! I am NEP AI. My independent AI engine is under development.";
+        addMessage(answer, "bot");
 
-    messages.appendChild(botMessage);
+    } catch (error) {
+        const messages = document.getElementById("messages");
 
-    messages.scrollTop = messages.scrollHeight;
+        if (messages && messages.lastElementChild) {
+            messages.lastElementChild.remove();
+        }
+
+        addMessage(
+            "NEP AI Error: " + error.message,
+            "bot"
+        );
+    }
 }
+
+window.sendMessage = sendMessage;
